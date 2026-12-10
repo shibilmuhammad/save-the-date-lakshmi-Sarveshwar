@@ -185,9 +185,37 @@
   }
 
   // =========================================================================
-  // GALLERY SLIDER
+  // GALLERY SLIDER (with smooth auto-slide + swipe/arrow/dot controls)
   // =========================================================================
   let currentSlide = 0;
+  let galleryAutoTimer = null;
+  let isGalleryVisible = false;
+  let isGalleryPaused = false;
+
+  function clearGalleryAutoPlay() {
+    if (galleryAutoTimer) {
+      window.clearTimeout(galleryAutoTimer);
+      galleryAutoTimer = null;
+    }
+  }
+
+  function scheduleGalleryAutoPlay() {
+    clearGalleryAutoPlay();
+    const interval = Number(config.gallery.autoPlayIntervalMs) || 0;
+    if (
+      interval <= 0 ||
+      config.gallery.slides.length < 2 ||
+      !isGalleryVisible ||
+      isGalleryPaused ||
+      document.hidden ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      return;
+    }
+    galleryAutoTimer = window.setTimeout(() => {
+      goToSlide(currentSlide + 1);
+    }, interval);
+  }
 
   function renderGallerySlides() {
     const track = document.getElementById("gallery-track");
@@ -226,6 +254,7 @@
     });
 
     updateGalleryCounter();
+    scheduleGalleryAutoPlay();
   }
 
   function goToSlide(index) {
@@ -255,6 +284,7 @@
     });
 
     updateGalleryCounter();
+    scheduleGalleryAutoPlay();
   }
 
   function updateGalleryCounter() {
@@ -301,6 +331,8 @@
         startY = e.touches[0].clientY;
         deltaX = 0;
         isSwiping = true;
+        isGalleryPaused = true;
+        clearGalleryAutoPlay();
         track.classList.add("is-dragging");
       },
       { passive: true }
@@ -329,6 +361,7 @@
     const finishSwipe = () => {
       if (!isSwiping) return;
       isSwiping = false;
+      isGalleryPaused = false;
       track.classList.remove("is-dragging");
 
       const threshold = Math.min(54, (viewport.clientWidth || 300) * 0.16);
@@ -344,6 +377,55 @@
 
     viewport.addEventListener("touchend", finishSwipe, { passive: true });
     viewport.addEventListener("touchcancel", finishSwipe, { passive: true });
+
+    // Pause auto-slide while hovered or focused, resume on leave
+    const gallerySection = document.getElementById("memory-lane");
+    if (gallerySection) {
+      gallerySection.addEventListener("mouseenter", () => {
+        isGalleryPaused = true;
+        clearGalleryAutoPlay();
+      });
+      gallerySection.addEventListener("mouseleave", () => {
+        isGalleryPaused = false;
+        scheduleGalleryAutoPlay();
+      });
+      gallerySection.addEventListener("focusin", () => {
+        isGalleryPaused = true;
+        clearGalleryAutoPlay();
+      });
+      gallerySection.addEventListener("focusout", () => {
+        isGalleryPaused = false;
+        scheduleGalleryAutoPlay();
+      });
+
+      if ("IntersectionObserver" in window) {
+        const galleryObserver = new IntersectionObserver(
+          (entries) => {
+            entries.forEach((entry) => {
+              isGalleryVisible = entry.isIntersecting;
+              if (isGalleryVisible) {
+                scheduleGalleryAutoPlay();
+              } else {
+                clearGalleryAutoPlay();
+              }
+            });
+          },
+          { threshold: 0.25 }
+        );
+        galleryObserver.observe(gallerySection);
+      } else {
+        isGalleryVisible = true;
+        scheduleGalleryAutoPlay();
+      }
+    }
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) {
+        clearGalleryAutoPlay();
+      } else {
+        scheduleGalleryAutoPlay();
+      }
+    });
   }
 
   // =========================================================================
@@ -565,67 +647,117 @@
     function triggerConfettiSequence() {
       if (prefersReducedMotion) return;
 
+      const host = section.querySelector(".section-inner") || section;
+
       const palette = [
-        "#C6A36A", // gold
-        "#EBD8B2", // champagne
-        "#A5AD8B", // pale green
-        "#B9C79E", // soft sage green
-        "#E8B4A6", // soft blush
-        "#F0C7BA", // light blush
+        { bg: "#C6A36A", border: "none" },                     // champagne gold
+        { bg: "#D7BA84", border: "none" },                     // soft gold
+        { bg: "#DFD2B8", border: "none" },                     // warm beige
+        { bg: "#E8DEC8", border: "none" },                     // light warm beige
+        { bg: "#A5AD8B", border: "none" },                     // muted sage green
+        { bg: "#B8C39E", border: "none" },                     // pale sage green
+        { bg: "#E8B4A6", border: "none" },                     // soft blush pink
+        { bg: "#F0C9BE", border: "none" },                     // delicate blush pink
+        { bg: "#FAF6EA", border: "1px solid rgba(198,163,106,0.32)" }, // ivory
       ];
 
-      const layer = document.createElement("div");
-      layer.className = "confetti-layer";
-      layer.setAttribute("aria-hidden", "true");
-      document.body.appendChild(layer);
+      // Two layered containers for depth: behind card (z:1) and in front of card (z:10)
+      const backLayer = document.createElement("div");
+      backLayer.className = "confetti-layer confetti-layer--back";
+      backLayer.setAttribute("aria-hidden", "true");
+
+      const frontLayer = document.createElement("div");
+      frontLayer.className = "confetti-layer confetti-layer--front";
+      frontLayer.setAttribute("aria-hidden", "true");
+
+      host.appendChild(backLayer);
+      host.appendChild(frontLayer);
 
       const particles = [];
       let rafId = null;
       let lastTime = 0;
-      let scheduledBurstsLeft = 3;
 
-      function spawnBurst(originScale = 1) {
-        const rect = card.getBoundingClientRect();
-        // Skip spawning if scrolled completely out of viewport
-        if (rect.width === 0 || rect.bottom < -40 || rect.top > window.innerHeight + 40) {
-          return;
-        }
+      // 6 celebratory bursts staggered across ~3.4s, fading out over ~5.5s total
+      const burstSchedule = [
+        { delay: 500, count: 42, spreadScale: 1.05 },
+        { delay: 1020, count: 36, spreadScale: 1.0 },
+        { delay: 1560, count: 34, spreadScale: 0.96 },
+        { delay: 2140, count: 34, spreadScale: 1.02 },
+        { delay: 2740, count: 32, spreadScale: 0.94 },
+        { delay: 3360, count: 30, spreadScale: 0.9 },
+      ];
+      let scheduledBurstsLeft = burstSchedule.length;
 
-        const cx = rect.left + rect.width / 2;
-        const cy = rect.top + rect.height / 2;
-        const count = 24;
+      function spawnBurst(count, spreadScale) {
+        const cardRect = card.getBoundingClientRect();
+        const layerRect = frontLayer.getBoundingClientRect();
+        if (cardRect.width === 0 || layerRect.width === 0) return;
+
+        // Center of the date card in layer-local coordinates
+        const cx = cardRect.left + cardRect.width / 2 - layerRect.left;
+        const cy = cardRect.top + cardRect.height / 2 - layerRect.top;
 
         for (let i = 0; i < count; i++) {
           const el = document.createElement("span");
           el.className = "confetti-piece";
 
-          const isCircle = i % 4 === 0;
-          const w = isCircle ? 5 + Math.random() * 2.5 : 5 + Math.random() * 4.5;
-          const h = isCircle ? w : 2.5 + Math.random() * 2.5;
-          const color = palette[Math.floor(Math.random() * palette.length)];
+          // Mix tiny rectangles, small squares, and delicate petal-like shapes
+          const shapeRoll = i % 5;
+          let w;
+          let h;
+          let radius;
+          if (shapeRoll === 0 || shapeRoll === 3) {
+            // Tiny rectangular ribbon
+            w = 7 + Math.random() * 4;
+            h = 3 + Math.random() * 1.8;
+            radius = "1.5px";
+          } else if (shapeRoll === 1) {
+            // Small square
+            w = 4.5 + Math.random() * 2.2;
+            h = w;
+            radius = "1.2px";
+          } else {
+            // Delicate petal-like shape
+            w = 6 + Math.random() * 3;
+            h = 4 + Math.random() * 2;
+            radius = "75% 15% 75% 15%";
+          }
 
+          const swatch = palette[Math.floor(Math.random() * palette.length)];
           el.style.width = `${w.toFixed(1)}px`;
           el.style.height = `${h.toFixed(1)}px`;
-          el.style.backgroundColor = color;
-          el.style.borderRadius = isCircle ? "999px" : "1.5px";
-          layer.appendChild(el);
+          el.style.backgroundColor = swatch.bg;
+          el.style.borderRadius = radius;
+          if (swatch.border !== "none") {
+            el.style.border = swatch.border;
+          }
 
-          // Burst outward in 360° from around the card center/perimeter
-          const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.45;
-          const speed = (150 + Math.random() * 210) * originScale;
-          const startRadiusX = (Math.random() - 0.5) * rect.width * 0.45;
-          const startRadiusY = (Math.random() - 0.5) * rect.height * 0.35;
+          // ~35% behind card, ~65% in front for natural depth
+          const isBack = Math.random() < 0.35;
+          (isBack ? backLayer : frontLayer).appendChild(el);
+
+          // 360-degree outward trajectory (upward, sideways, diagonal, downward)
+          const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.55;
+          const speed = (185 + Math.random() * 255) * spreadScale;
+          const startOffsetX = (Math.random() - 0.5) * cardRect.width * 0.72;
+          const startOffsetY = (Math.random() - 0.5) * cardRect.height * 0.62;
 
           particles.push({
             el,
-            x: cx + startRadiusX,
-            y: cy + startRadiusY,
+            x: cx + startOffsetX,
+            y: cy + startOffsetY,
             vx: Math.cos(angle) * speed,
-            vy: Math.sin(angle) * speed - 95, // slight upward pop before gravity pulls down
+            vy: Math.sin(angle) * speed - (90 + Math.random() * 90), // upward lift before falling
+            gravity: 230 + Math.random() * 105, // lighter petals drift more gently
+            drag: 0.24 + Math.random() * 0.14,
+            swayAmp: 12 + Math.random() * 22,
+            swayFreq: 2.2 + Math.random() * 2.8,
+            swayPhase: Math.random() * Math.PI * 2,
             rot: Math.random() * 360,
-            vRot: (Math.random() - 0.5) * 520,
+            vRot: (Math.random() - 0.5) * 460,
+            maxOpacity: isBack ? 0.78 : 0.94,
             age: 0,
-            life: 1.15 + Math.random() * 0.55,
+            life: 1.85 + Math.random() * 0.85,
           });
         }
 
@@ -635,12 +767,16 @@
         }
       }
 
+      function cleanupLayersIfDone() {
+        if (scheduledBurstsLeft <= 0 && particles.length === 0) {
+          if (backLayer.parentNode) backLayer.remove();
+          if (frontLayer.parentNode) frontLayer.remove();
+        }
+      }
+
       function tick(now) {
         const dt = Math.min(0.05, (now - lastTime) / 1000);
         lastTime = now;
-
-        const gravity = 390; // gentle natural downward gravity
-        const drag = Math.pow(0.28, dt);
 
         for (let i = particles.length - 1; i >= 0; i--) {
           const p = particles[i];
@@ -651,14 +787,23 @@
             continue;
           }
 
-          p.vx *= drag;
-          p.vy = p.vy * drag + gravity * dt;
-          p.x += p.vx * dt;
+          const frameDrag = Math.pow(p.drag, dt);
+          p.vx *= frameDrag;
+          p.vy = p.vy * frameDrag + p.gravity * dt;
+
+          // Sideways flutter drift during descent
+          const flutterVx = Math.cos(p.age * p.swayFreq + p.swayPhase) * p.swayAmp;
+          p.x += (p.vx + flutterVx) * dt;
           p.y += p.vy * dt;
           p.rot += p.vRot * dt;
 
+          // Smooth gradual fade-out over the final 45% of lifetime
           const progress = p.age / p.life;
-          const opacity = progress < 0.65 ? 0.92 : Math.max(0, (1 - progress) / 0.35);
+          let opacity = p.maxOpacity;
+          if (progress > 0.55) {
+            const fadeT = (progress - 0.55) / 0.45;
+            opacity = p.maxOpacity * Math.pow(Math.max(0, 1 - fadeT), 1.4);
+          }
 
           p.el.style.transform = `translate3d(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px, 0) rotate(${p.rot.toFixed(1)}deg)`;
           p.el.style.opacity = opacity.toFixed(3);
@@ -668,22 +813,16 @@
           rafId = window.requestAnimationFrame(tick);
         } else {
           rafId = null;
-          if (scheduledBurstsLeft <= 0 && layer.parentNode) {
-            layer.remove();
-          }
+          cleanupLayersIfDone();
         }
       }
 
-      // 3 temporary bursts with short pauses as the card finishes expanding
-      const burstDelays = [540, 920, 1300];
-      burstDelays.forEach((delayMs, idx) => {
+      burstSchedule.forEach((burst) => {
         window.setTimeout(() => {
           scheduledBurstsLeft -= 1;
-          spawnBurst(idx === 0 ? 1 : 0.88);
-          if (scheduledBurstsLeft <= 0 && particles.length === 0 && layer.parentNode) {
-            layer.remove();
-          }
-        }, delayMs);
+          spawnBurst(burst.count, burst.spreadScale);
+          cleanupLayersIfDone();
+        }, burst.delay);
       });
     }
 
@@ -694,27 +833,35 @@
       triggerConfettiSequence();
     }
 
-    if (prefersReducedMotion || !("IntersectionObserver" in window)) {
-      enterOnce();
-      return;
+    function startObserving() {
+      if (prefersReducedMotion || !("IntersectionObserver" in window)) {
+        enterOnce();
+        return;
+      }
+
+      const observer = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting && !hasTriggered) {
+              enterOnce();
+              observer.unobserve(section);
+            }
+          });
+        },
+        {
+          threshold: 0.25,
+          rootMargin: "0px 0px -24px 0px",
+        }
+      );
+
+      observer.observe(section);
     }
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting && !hasTriggered) {
-            enterOnce();
-            observer.unobserve(section);
-          }
-        });
-      },
-      {
-        threshold: 0.25,
-        rootMargin: "0px 0px -24px 0px",
-      }
-    );
-
-    observer.observe(section);
+    if (document.body.classList.contains("is-opened")) {
+      startObserving();
+    } else {
+      window.addEventListener("invitation:opened", startObserving, { once: true });
+    }
   }
 
   // =========================================================================
@@ -817,6 +964,7 @@
         document.body.classList.remove("is-locked");
         document.body.classList.add("is-opened");
         if (mainInvitation) mainInvitation.setAttribute("aria-hidden", "false");
+        window.dispatchEvent(new CustomEvent("invitation:opened"));
 
         if (overlay) {
           overlay.classList.remove("is-curtain-closing");

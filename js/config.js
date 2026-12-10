@@ -65,6 +65,7 @@ window.INVITATION_CONFIG = {
   gallery: {
     heading: "The Memory Lane",
     subtitle: "A few favourite moments along our way",
+    autoPlayIntervalMs: 3800,
     slides: [
       {
         src: "assets/imgs/WhatsApp Image 2026-12-10 at 12.24.37 (1).jpeg",

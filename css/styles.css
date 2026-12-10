@@ -887,6 +887,8 @@ body.is-opened .hero-stagger {
 
 /* Save the Date Heading fade-in + slight upward motion */
 .save-date-heading-wrap {
+  position: relative;
+  z-index: 2;
   opacity: 0;
   transform: translateY(18px);
   transition: opacity 0.75s var(--ease-luxury), transform 0.75s var(--ease-luxury);
@@ -900,6 +902,7 @@ body.is-opened .hero-stagger {
 /* Date Card scale(0) -> scale(1) spring entrance */
 .date-card {
   position: relative;
+  z-index: 3;
   max-width: 316px;
   margin: 0 auto;
   padding: 10px;
@@ -1620,17 +1623,24 @@ body.is-opened .hero-stagger {
   margin-top: 18px;
 }
 
-/* Temporary Confetti Burst Overlay (removed from DOM after completion) */
+/* Temporary Layered Confetti Burst Overlays (removed from DOM after completion) */
 .confetti-layer {
-  position: fixed;
-  inset: 0;
+  position: absolute;
+  inset: -140px -24px;
   pointer-events: none;
-  z-index: 40;
-  overflow: hidden;
+  overflow: visible;
+}
+
+.confetti-layer--back {
+  z-index: 1;
+}
+
+.confetti-layer--front {
+  z-index: 10;
 }
 
 .confetti-piece {
-  position: fixed;
+  position: absolute;
   top: 0;
   left: 0;
   pointer-events: none;
