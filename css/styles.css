@@ -519,54 +519,58 @@ body.is-opened .invitation-shell {
   }
 }
 
-/* Floating botanical leaves & champagne particles */
+/* Continuous Falling Leaves (fixed viewport layer active across all sections) */
 .floating-botanicals {
-  position: absolute;
+  position: fixed;
   inset: 0;
   overflow: hidden;
   pointer-events: none;
-  z-index: 1;
+  z-index: 30;
+  opacity: 0;
+  transition: opacity 0.9s ease;
+}
+
+body.is-opened .floating-botanicals {
+  opacity: 1;
 }
 
 .botanical-particle {
   position: absolute;
-  top: -32px;
+  top: -36px;
   left: var(--x, 50%);
   opacity: 0;
   will-change: transform, opacity;
-  animation: floatDrift var(--dur, 16s) linear var(--delay, 0s) infinite;
+  animation: floatDrift var(--dur, 15s) linear var(--delay, 0s) infinite;
 }
 
 .botanical-particle--leaf svg {
-  width: var(--size, 18px);
-  height: var(--size, 18px);
-  color: var(--leaf-color, rgba(104, 116, 81, 0.34));
-}
-
-.botanical-particle--speck {
-  width: var(--size, 4px);
-  height: var(--size, 4px);
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(198, 163, 106, 0.72), rgba(198, 163, 106, 0));
+  width: var(--size, 16px);
+  height: var(--size, 16px);
+  color: var(--leaf-color, rgba(118, 134, 88, 0.56));
+  filter: drop-shadow(0 1px 2px rgba(73, 55, 45, 0.08));
 }
 
 @keyframes floatDrift {
   0% {
-    transform: translate3d(0, 0, 0) rotate(0deg);
+    transform: translate3d(0, 0, 0) rotate(var(--rot-start, 0deg));
     opacity: 0;
   }
-  10% {
-    opacity: var(--max-opacity, 0.55);
+  8% {
+    opacity: var(--max-opacity, 0.62);
   }
-  50% {
-    transform: translate3d(var(--sway, 22px), 52vh, 0) rotate(110deg);
-    opacity: var(--max-opacity, 0.55);
+  28% {
+    transform: translate3d(var(--sway, 22px), 28vh, 0) rotate(calc(var(--rot-start, 0deg) + 65deg));
   }
-  90% {
-    opacity: calc(var(--max-opacity, 0.55) * 0.7);
+  56% {
+    transform: translate3d(calc(var(--sway, 22px) * -0.75), 58vh, 0) rotate(calc(var(--rot-start, 0deg) + 145deg));
+    opacity: var(--max-opacity, 0.62);
+  }
+  82% {
+    transform: translate3d(calc(var(--sway, 22px) * 0.6), 86vh, 0) rotate(calc(var(--rot-start, 0deg) + 215deg));
+    opacity: calc(var(--max-opacity, 0.62) * 0.65);
   }
   100% {
-    transform: translate3d(calc(var(--sway, 22px) * -0.6), 110vh, 0) rotate(220deg);
+    transform: translate3d(calc(var(--sway, 22px) * -0.35), 110vh, 0) rotate(calc(var(--rot-start, 0deg) + 275deg));
     opacity: 0;
   }
 }
@@ -881,7 +885,21 @@ body.is-opened .hero-stagger {
   padding-bottom: 58px;
 }
 
+/* Save the Date Heading fade-in + slight upward motion */
+.save-date-heading-wrap {
+  opacity: 0;
+  transform: translateY(18px);
+  transition: opacity 0.75s var(--ease-luxury), transform 0.75s var(--ease-luxury);
+}
+
+.save-date-section.is-entered .save-date-heading-wrap {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Date Card scale(0) -> scale(1) spring entrance */
 .date-card {
+  position: relative;
   max-width: 316px;
   margin: 0 auto;
   padding: 10px;
@@ -889,6 +907,29 @@ body.is-opened .hero-stagger {
   background: var(--cream);
   border: 1px solid var(--gold-line-strong);
   box-shadow: var(--shadow-card);
+  opacity: 0;
+  transform: scale(0);
+  transform-origin: center center;
+  will-change: transform, opacity;
+}
+
+.save-date-section.is-entered .date-card {
+  animation: dateCardSpring 700ms cubic-bezier(0.22, 1, 0.36, 1) 120ms forwards;
+}
+
+@keyframes dateCardSpring {
+  0% {
+    opacity: 0;
+    transform: scale(0);
+  }
+  72% {
+    opacity: 1;
+    transform: scale(1.035);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
 }
 
 .date-card-frame {
@@ -898,6 +939,42 @@ body.is-opened .hero-stagger {
   border: 1px solid rgba(165, 173, 139, 0.5);
   background: linear-gradient(180deg, rgba(247, 244, 233, 0.92), rgba(238, 233, 216, 0.85));
   text-align: center;
+  overflow: hidden;
+}
+
+/* Rotating circular radial-line layer behind the stationary date text */
+.date-card-radial-wrap {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 236px;
+  height: 236px;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.date-card-radial {
+  width: 100%;
+  height: 100%;
+  display: block;
+  transform-origin: center center;
+  will-change: transform;
+  animation: radialSpin 48s linear infinite;
+}
+
+@keyframes radialSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.date-card-content {
+  position: relative;
+  z-index: 2;
 }
 
 .card-corner {
@@ -905,6 +982,7 @@ body.is-opened .hero-stagger {
   width: 36px;
   height: 36px;
   pointer-events: none;
+  z-index: 2;
 }
 
 .card-corner--tl {
@@ -1542,6 +1620,23 @@ body.is-opened .hero-stagger {
   margin-top: 18px;
 }
 
+/* Temporary Confetti Burst Overlay (removed from DOM after completion) */
+.confetti-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 40;
+  overflow: hidden;
+}
+
+.confetti-piece {
+  position: fixed;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
 /* ==========================================================================
    SCROLL REVEAL & REDUCED MOTION
    ========================================================================== */
@@ -1571,8 +1666,18 @@ body.is-opened .hero-stagger {
   }
 
   .reveal-on-scroll,
-  .hero-stagger {
+  .hero-stagger,
+  .save-date-heading-wrap,
+  .date-card {
     opacity: 1;
     transform: none;
+  }
+
+  .date-card-radial {
+    animation: none !important;
+  }
+
+  .floating-botanicals {
+    display: none;
   }
 }

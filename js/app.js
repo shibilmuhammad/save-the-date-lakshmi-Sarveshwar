@@ -504,7 +504,7 @@
   }
 
   // =========================================================================
-  // FLOATING BOTANICAL LEAVES & CHAMPAGNE PARTICLES
+  // CONTINUOUS FALLING LEAVES ANIMATION
   // =========================================================================
   function initFloatingBotanicals() {
     const container = document.getElementById("floating-botanicals");
@@ -514,38 +514,207 @@
 
     const leafSvg = `
       <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-        <path d="M19.5 4.5C12.5 5 7 9.5 5 17.5C12.5 16 17.5 11.5 19.5 4.5ZM8.2 14.5C10.5 11.8 13.4 9.5 16.5 7.8" stroke="currentColor" stroke-width="0.9" fill-opacity="0.72" />
+        <path d="M19.5 4.5C12.5 5 7 9.5 5 17.5C12.5 16 17.5 11.5 19.5 4.5ZM8.2 14.5C10.5 11.8 13.4 9.5 16.5 7.8" stroke="currentColor" stroke-width="0.9" fill-opacity="0.78" />
       </svg>
     `;
 
-    const items = [
-      { type: "leaf", x: "9%", size: 17, dur: 17, delay: 0, sway: 26, opacity: 0.48, color: "rgba(104, 116, 81, 0.36)" },
-      { type: "speck", x: "22%", size: 5, dur: 14, delay: 3, sway: -18, opacity: 0.6 },
-      { type: "leaf", x: "38%", size: 14, dur: 20, delay: 7, sway: 20, opacity: 0.42, color: "rgba(165, 173, 139, 0.45)" },
-      { type: "speck", x: "55%", size: 4, dur: 13, delay: 1.5, sway: 16, opacity: 0.55 },
-      { type: "leaf", x: "76%", size: 18, dur: 18, delay: 4.5, sway: -24, opacity: 0.46, color: "rgba(104, 116, 81, 0.34)" },
-      { type: "speck", x: "89%", size: 5, dur: 15, delay: 8, sway: -14, opacity: 0.58 },
-      { type: "leaf", x: "64%", size: 15, dur: 21, delay: 11, sway: 22, opacity: 0.4, color: "rgba(184, 121, 88, 0.28)" },
-      { type: "speck", x: "14%", size: 4, dur: 16, delay: 9.5, sway: 15, opacity: 0.52 },
+    const leaves = [
+      { x: "5%", size: 15, dur: 14, delay: 1.2, sway: 24, rot: 12, opacity: 0.56, color: "rgba(116, 134, 86, 0.58)" },
+      { x: "13%", size: 12, dur: 17, delay: 7.4, sway: -22, rot: 45, opacity: 0.48, color: "rgba(154, 168, 124, 0.62)" },
+      { x: "21%", size: 17, dur: 13, delay: 4.1, sway: 28, rot: -20, opacity: 0.54, color: "rgba(104, 116, 81, 0.52)" },
+      { x: "29%", size: 13, dur: 18, delay: 11.5, sway: -26, rot: 70, opacity: 0.46, color: "rgba(140, 156, 108, 0.58)" },
+      { x: "37%", size: 16, dur: 15, delay: 2.8, sway: 22, rot: -35, opacity: 0.5, color: "rgba(124, 140, 94, 0.54)" },
+      { x: "45%", size: 11, dur: 19, delay: 9.6, sway: -20, rot: 25, opacity: 0.44, color: "rgba(165, 173, 139, 0.65)" },
+      { x: "54%", size: 18, dur: 14, delay: 5.7, sway: 30, rot: -15, opacity: 0.55, color: "rgba(104, 116, 81, 0.5)" },
+      { x: "62%", size: 13, dur: 16, delay: 0.5, sway: -25, rot: 55, opacity: 0.48, color: "rgba(146, 160, 116, 0.6)" },
+      { x: "70%", size: 16, dur: 13.5, delay: 8.2, sway: 24, rot: -42, opacity: 0.52, color: "rgba(116, 134, 86, 0.56)" },
+      { x: "78%", size: 12, dur: 18.5, delay: 3.4, sway: -28, rot: 18, opacity: 0.45, color: "rgba(165, 173, 139, 0.62)" },
+      { x: "86%", size: 17, dur: 15.5, delay: 10.8, sway: 20, rot: -28, opacity: 0.54, color: "rgba(104, 116, 81, 0.52)" },
+      { x: "93%", size: 14, dur: 16.5, delay: 6.1, sway: -22, rot: 38, opacity: 0.5, color: "rgba(136, 152, 104, 0.58)" },
+      { x: "18%", size: 14, dur: 16, delay: 13.4, sway: 26, rot: 62, opacity: 0.46, color: "rgba(124, 140, 94, 0.5)" },
+      { x: "81%", size: 15, dur: 14.5, delay: 12.1, sway: -24, rot: -52, opacity: 0.5, color: "rgba(146, 160, 116, 0.58)" },
     ];
 
-    items.forEach((item) => {
+    leaves.forEach((leaf) => {
       const el = document.createElement("span");
-      el.className = `botanical-particle botanical-particle--${item.type}`;
-      el.style.setProperty("--x", item.x);
-      el.style.setProperty("--size", `${item.size}px`);
-      el.style.setProperty("--dur", `${item.dur}s`);
-      el.style.setProperty("--delay", `-${item.delay}s`);
-      el.style.setProperty("--sway", `${item.sway}px`);
-      el.style.setProperty("--max-opacity", String(item.opacity));
-      if (item.color) {
-        el.style.setProperty("--leaf-color", item.color);
-      }
-      if (item.type === "leaf") {
-        el.innerHTML = leafSvg;
-      }
+      el.className = "botanical-particle botanical-particle--leaf";
+      el.style.setProperty("--x", leaf.x);
+      el.style.setProperty("--size", `${leaf.size}px`);
+      el.style.setProperty("--dur", `${leaf.dur}s`);
+      el.style.setProperty("--delay", `-${leaf.delay}s`);
+      el.style.setProperty("--sway", `${leaf.sway}px`);
+      el.style.setProperty("--rot-start", `${leaf.rot}deg`);
+      el.style.setProperty("--max-opacity", String(leaf.opacity));
+      el.style.setProperty("--leaf-color", leaf.color);
+      el.innerHTML = leafSvg;
       container.appendChild(el);
     });
+  }
+
+  // =========================================================================
+  // SAVE THE DATE ENTRANCE & TEMPORARY CONFETTI BURST (triggers once)
+  // =========================================================================
+  function initSaveDateAnimations() {
+    const section = document.getElementById("save-the-date");
+    const card = document.getElementById("save-date-card");
+    if (!section || !card) return;
+
+    const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let hasTriggered = false;
+
+    function triggerConfettiSequence() {
+      if (prefersReducedMotion) return;
+
+      const palette = [
+        "#C6A36A", // gold
+        "#EBD8B2", // champagne
+        "#A5AD8B", // pale green
+        "#B9C79E", // soft sage green
+        "#E8B4A6", // soft blush
+        "#F0C7BA", // light blush
+      ];
+
+      const layer = document.createElement("div");
+      layer.className = "confetti-layer";
+      layer.setAttribute("aria-hidden", "true");
+      document.body.appendChild(layer);
+
+      const particles = [];
+      let rafId = null;
+      let lastTime = 0;
+      let scheduledBurstsLeft = 3;
+
+      function spawnBurst(originScale = 1) {
+        const rect = card.getBoundingClientRect();
+        // Skip spawning if scrolled completely out of viewport
+        if (rect.width === 0 || rect.bottom < -40 || rect.top > window.innerHeight + 40) {
+          return;
+        }
+
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        const count = 24;
+
+        for (let i = 0; i < count; i++) {
+          const el = document.createElement("span");
+          el.className = "confetti-piece";
+
+          const isCircle = i % 4 === 0;
+          const w = isCircle ? 5 + Math.random() * 2.5 : 5 + Math.random() * 4.5;
+          const h = isCircle ? w : 2.5 + Math.random() * 2.5;
+          const color = palette[Math.floor(Math.random() * palette.length)];
+
+          el.style.width = `${w.toFixed(1)}px`;
+          el.style.height = `${h.toFixed(1)}px`;
+          el.style.backgroundColor = color;
+          el.style.borderRadius = isCircle ? "999px" : "1.5px";
+          layer.appendChild(el);
+
+          // Burst outward in 360° from around the card center/perimeter
+          const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.45;
+          const speed = (150 + Math.random() * 210) * originScale;
+          const startRadiusX = (Math.random() - 0.5) * rect.width * 0.45;
+          const startRadiusY = (Math.random() - 0.5) * rect.height * 0.35;
+
+          particles.push({
+            el,
+            x: cx + startRadiusX,
+            y: cy + startRadiusY,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 95, // slight upward pop before gravity pulls down
+            rot: Math.random() * 360,
+            vRot: (Math.random() - 0.5) * 520,
+            age: 0,
+            life: 1.15 + Math.random() * 0.55,
+          });
+        }
+
+        if (!rafId) {
+          lastTime = performance.now();
+          rafId = window.requestAnimationFrame(tick);
+        }
+      }
+
+      function tick(now) {
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+
+        const gravity = 390; // gentle natural downward gravity
+        const drag = Math.pow(0.28, dt);
+
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.age += dt;
+          if (p.age >= p.life) {
+            p.el.remove();
+            particles.splice(i, 1);
+            continue;
+          }
+
+          p.vx *= drag;
+          p.vy = p.vy * drag + gravity * dt;
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.rot += p.vRot * dt;
+
+          const progress = p.age / p.life;
+          const opacity = progress < 0.65 ? 0.92 : Math.max(0, (1 - progress) / 0.35);
+
+          p.el.style.transform = `translate3d(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px, 0) rotate(${p.rot.toFixed(1)}deg)`;
+          p.el.style.opacity = opacity.toFixed(3);
+        }
+
+        if (particles.length > 0) {
+          rafId = window.requestAnimationFrame(tick);
+        } else {
+          rafId = null;
+          if (scheduledBurstsLeft <= 0 && layer.parentNode) {
+            layer.remove();
+          }
+        }
+      }
+
+      // 3 temporary bursts with short pauses as the card finishes expanding
+      const burstDelays = [540, 920, 1300];
+      burstDelays.forEach((delayMs, idx) => {
+        window.setTimeout(() => {
+          scheduledBurstsLeft -= 1;
+          spawnBurst(idx === 0 ? 1 : 0.88);
+          if (scheduledBurstsLeft <= 0 && particles.length === 0 && layer.parentNode) {
+            layer.remove();
+          }
+        }, delayMs);
+      });
+    }
+
+    function enterOnce() {
+      if (hasTriggered) return;
+      hasTriggered = true;
+      section.classList.add("is-entered");
+      triggerConfettiSequence();
+    }
+
+    if (prefersReducedMotion || !("IntersectionObserver" in window)) {
+      enterOnce();
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting && !hasTriggered) {
+            enterOnce();
+            observer.unobserve(section);
+          }
+        });
+      },
+      {
+        threshold: 0.25,
+        rootMargin: "0px 0px -24px 0px",
+      }
+    );
+
+    observer.observe(section);
   }
 
   // =========================================================================
@@ -836,6 +1005,7 @@
     initGalleryControls();
     initLocationModal();
     initFloatingBotanicals();
+    initSaveDateAnimations();
     initScrollReveal();
     initIntroController();
   });
