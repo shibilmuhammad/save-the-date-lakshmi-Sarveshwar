@@ -56,8 +56,8 @@
         poster="assets/media/video-poster.webp"
         aria-label="Sarveshwar and Lakshmi wedding invitation opening video"
       >
-        <source id="intro-video-webm" src="assets/media/opening-intro.webm" type="video/webm" />
         <source id="intro-video-mp4" src="assets/media/opening-intro.mp4" type="video/mp4" />
+        <source id="intro-video-webm" src="assets/media/opening-intro.webm" type="video/webm" />
       </video>
 
       <!-- Subtle top/bottom vignette for contrast without covering the art -->
@@ -419,19 +419,6 @@
                 />
               </div>
 
-              <div class="rsvp-field">
-                <label id="rsvp-email-label" class="rsvp-label" for="rsvp-email">EMAIL</label>
-                <input
-                  id="rsvp-email"
-                  class="rsvp-input"
-                  name="email"
-                  type="email"
-                  autocomplete="email"
-                  maxlength="160"
-                  placeholder="Enter your email"
-                />
-              </div>
-
               <fieldset class="rsvp-field rsvp-fieldset">
                 <legend id="rsvp-attendance-label" class="rsvp-label">WILL YOU BE ATTENDING?</legend>
                 <div class="rsvp-radio-group">
@@ -448,6 +435,22 @@
                   </label>
                 </div>
               </fieldset>
+
+              <div id="rsvp-guests-field" class="rsvp-field">
+                <label id="rsvp-guests-label" class="rsvp-label" for="rsvp-guests">NUMBER OF GUESTS</label>
+                <select id="rsvp-guests" class="rsvp-input rsvp-select" name="guestCount">
+                  <option value="1" selected>1 Guest</option>
+                  <option value="2">2 Guests</option>
+                  <option value="3">3 Guests</option>
+                  <option value="4">4 Guests</option>
+                  <option value="5">5 Guests</option>
+                  <option value="6">6 Guests</option>
+                  <option value="7">7 Guests</option>
+                  <option value="8">8 Guests</option>
+                  <option value="9">9 Guests</option>
+                  <option value="10">10 Guests</option>
+                </select>
+              </div>
 
               <div class="rsvp-field">
                 <label id="rsvp-note-label" class="rsvp-label" for="rsvp-note">A NOTE FOR SARVESHWAR &amp; LAKSHMI (OPTIONAL)</label>

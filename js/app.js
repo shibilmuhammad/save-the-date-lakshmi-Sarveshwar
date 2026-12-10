@@ -180,7 +180,7 @@
       setText("rsvp-heading", config.rsvp.heading);
       setText("rsvp-subtitle", config.rsvp.subtitle);
       setText("rsvp-name-label", config.rsvp.nameLabel);
-      setText("rsvp-email-label", config.rsvp.emailLabel);
+      setText("rsvp-guests-label", config.rsvp.guestCountLabel);
       setText("rsvp-attendance-label", config.rsvp.attendanceLabel);
       setText("rsvp-accept-label", config.rsvp.acceptLabel);
       setText("rsvp-decline-label", config.rsvp.declineLabel);
@@ -188,10 +188,8 @@
       setText("rsvp-submit-label", config.rsvp.submitLabel);
 
       const nameInput = document.getElementById("rsvp-name");
-      const emailInput = document.getElementById("rsvp-email");
       const noteInput = document.getElementById("rsvp-note");
       if (nameInput && config.rsvp.namePlaceholder) nameInput.placeholder = config.rsvp.namePlaceholder;
-      if (emailInput && config.rsvp.emailPlaceholder) emailInput.placeholder = config.rsvp.emailPlaceholder;
       if (noteInput && config.rsvp.notePlaceholder) noteInput.placeholder = config.rsvp.notePlaceholder;
     }
 
@@ -1279,6 +1277,20 @@
     const defaultSubmitText = (config.rsvp && config.rsvp.submitLabel) || "SEND RSVP";
     const endpoint = (config.rsvp && config.rsvp.endpoint) || "/api/rsvp";
     const fallbackEmail = (config.rsvp && config.rsvp.fallbackEmail) || "laxmeshankar@gmail.com";
+    const guestsField = document.getElementById("rsvp-guests-field");
+    const guestsSelect = document.getElementById("rsvp-guests");
+
+    function syncGuestCountState() {
+      if (!guestsField || !guestsSelect) return;
+      const isDeclining = form.elements.attendance.value === "declining";
+      guestsSelect.disabled = isDeclining;
+      guestsField.classList.toggle("is-disabled", isDeclining);
+    }
+
+    form.querySelectorAll('input[name="attendance"]').forEach((radio) => {
+      radio.addEventListener("change", syncGuestCountState);
+    });
+    syncGuestCountState();
 
     function showError(msg) {
       if (!errorEl) return;
@@ -1293,8 +1305,9 @@
     }
 
     async function submitViaFormSubmit(payload) {
-      const attendanceText =
-        payload.attendance === "attending" ? "Joyfully accepts" : "Regretfully declines";
+      const isAttending = payload.attendance === "attending";
+      const attendanceText = isAttending ? "Joyfully accepts" : "Regretfully declines";
+      const guestCountText = isAttending ? `${payload.guestCount} guest(s)` : "0 (Declined)";
       const res = await fetch(`https://formsubmit.co/ajax/${encodeURIComponent(fallbackEmail)}`, {
         method: "POST",
         headers: {
@@ -1302,16 +1315,15 @@
           Accept: "application/json",
         },
         body: JSON.stringify({
-          _subject:
-            payload.attendance === "attending"
-              ? `RSVP: ${payload.name} joyfully accepts`
-              : `RSVP: ${payload.name} regretfully declines`,
+          _subject: isAttending
+            ? `RSVP: ${payload.name} joyfully accepts (${guestCountText})`
+            : `RSVP: ${payload.name} regretfully declines`,
           _captcha: "false",
           _template: "table",
           Couple: config.couple.displayNames,
           "Full Name": payload.name,
-          Email: payload.email || "Not provided",
           Response: attendanceText,
+          "Guests Count": guestCountText,
           Note: payload.note || "No message provided",
         }),
       });
@@ -1321,10 +1333,9 @@
       }
       return {
         success: true,
-        message:
-          payload.attendance === "attending"
-            ? "Thank you! We're so excited to celebrate with you."
-            : "Thank you for letting us know. Your warm wishes mean so much to us.",
+        message: isAttending
+          ? "Thank you! We're so excited to celebrate with you."
+          : "Thank you for letting us know. Your warm wishes mean so much to us.",
       };
     }
 
@@ -1333,8 +1344,9 @@
       clearError();
 
       const name = String(form.elements.name.value || "").trim();
-      const email = String(form.elements.email.value || "").trim();
       const attendance = form.elements.attendance.value === "declining" ? "declining" : "attending";
+      const rawCount = parseInt(form.elements.guestCount ? form.elements.guestCount.value : "1", 10);
+      const guestCount = attendance === "attending" ? Math.max(1, Math.min(10, rawCount || 1)) : 0;
       const note = String(form.elements.note.value || "").trim();
 
       if (name.length < 2) {
@@ -1343,19 +1355,13 @@
         return;
       }
 
-      if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-        showError("Please enter a valid email address or leave it blank.");
-        form.elements.email.focus();
-        return;
-      }
-
       submitBtn.disabled = true;
       if (submitLabel) submitLabel.textContent = "SENDING...";
 
       const payload = {
         name,
-        email,
         attendance,
+        guestCount,
         note,
         timestamp: new Date().toISOString(),
       };
@@ -1408,6 +1414,7 @@
     if (resetBtn) {
       resetBtn.addEventListener("click", () => {
         form.reset();
+        syncGuestCountState();
         clearError();
         if (successEl) successEl.hidden = true;
         form.hidden = false;

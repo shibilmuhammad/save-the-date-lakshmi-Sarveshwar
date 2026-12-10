@@ -25,7 +25,7 @@ function escapeHtml(str) {
 async function sendRsvpNotification(rsvp) {
   const isAttending = rsvp.attendance === 'attending';
   const attendanceText = isAttending ? 'Joyfully accepts' : 'Regretfully declines';
-  const emailText = rsvp.email || 'Not provided';
+  const guestCountText = isAttending ? `${rsvp.guestCount} guest(s)` : '0 (Declined)';
   const noteText = rsvp.note || 'No message provided';
   const dateFormatted = new Date(rsvp.timestamp || Date.now()).toLocaleString('en-IN', {
     timeZone: 'Asia/Kolkata',
@@ -34,7 +34,7 @@ async function sendRsvpNotification(rsvp) {
   });
 
   const subject = isAttending
-    ? `RSVP: ${rsvp.name} joyfully accepts`
+    ? `RSVP: ${rsvp.name} joyfully accepts (${guestCountText})`
     : `RSVP: ${rsvp.name} regretfully declines`;
 
   const recipients = parseRecipients(NOTIFICATION_EMAIL);
@@ -51,8 +51,8 @@ async function sendRsvpNotification(rsvp) {
         text: [
           'Sarveshwar & Lakshmi — Wedding RSVP',
           `Full Name: ${rsvp.name}`,
-          `Email: ${emailText}`,
-          `Attendance: ${attendanceText}`,
+          `Response: ${attendanceText}`,
+          `Guests Count: ${guestCountText}`,
           `Note: ${noteText}`,
           `Submitted: ${dateFormatted}`,
         ].join('\n'),
@@ -64,12 +64,12 @@ async function sendRsvpNotification(rsvp) {
             </div>
             <div style="background: #FAF8F1; padding: 20px; border-radius: 12px; border: 1px solid rgba(198, 163, 106, 0.45); color: #49372D;">
               <p style="margin: 0 0 10px;"><strong>Full Name:</strong> ${escapeHtml(rsvp.name)}</p>
-              <p style="margin: 0 0 10px;"><strong>Email:</strong> ${escapeHtml(emailText)}</p>
               <p style="margin: 0 0 10px;"><strong>Response:</strong>
                 <span style="display: inline-block; padding: 3px 10px; border-radius: 999px; background: ${isAttending ? '#E7EFE0' : '#F6E8E2'}; color: ${isAttending ? '#4D6138' : '#9B583C'}; font-weight: 600; font-size: 12px;">
                   ${escapeHtml(attendanceText)}
                 </span>
               </p>
+              <p style="margin: 0 0 10px;"><strong>Guests Count:</strong> ${escapeHtml(guestCountText)}</p>
               <div style="margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(198, 163, 106, 0.3);">
                 <strong style="color: #687451;">Note for Sarveshwar &amp; Lakshmi:</strong>
                 <blockquote style="margin: 8px 0 0; padding: 10px 14px; background: #EEE9D8; border-left: 3px solid #B87958; font-style: italic; color: #49372D; border-radius: 4px;">
@@ -81,10 +81,6 @@ async function sendRsvpNotification(rsvp) {
           </div>
         `,
       };
-
-      if (rsvp.email) {
-        payload.reply_to = rsvp.email;
-      }
 
       const res = await fetch('https://api.resend.com/emails', {
         method: 'POST',
@@ -125,8 +121,8 @@ async function sendRsvpNotification(rsvp) {
         _template: 'table',
         Couple: 'Sarveshwar & Lakshmi',
         'Full Name': rsvp.name,
-        Email: emailText,
         Response: attendanceText,
+        'Guests Count': guestCountText,
         Note: noteText,
         'Submitted At': dateFormatted,
       }),

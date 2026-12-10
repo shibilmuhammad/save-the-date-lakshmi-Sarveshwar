@@ -1,7 +1,5 @@
 const { sendRsvpNotification } = require('./_email');
 
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
 module.exports = async (req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
@@ -18,8 +16,9 @@ module.exports = async (req, res) => {
   try {
     const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
     const name = String(body.name || '').trim();
-    const email = String(body.email || '').trim();
     const attendance = body.attendance === 'declining' ? 'declining' : 'attending';
+    const parsedCount = parseInt(body.guestCount, 10);
+    const guestCount = attendance === 'attending' ? Math.max(1, Math.min(10, parsedCount || 1)) : 0;
     const note = String(body.note || '').trim();
 
     if (!name || name.length < 2) {
@@ -29,17 +28,10 @@ module.exports = async (req, res) => {
       });
     }
 
-    if (email && !EMAIL_REGEX.test(email)) {
-      return res.status(400).json({
-        success: false,
-        error: 'Please enter a valid email address or leave it blank.',
-      });
-    }
-
     const rsvpPayload = {
       name: name.slice(0, 120),
-      email: email.slice(0, 160),
       attendance,
+      guestCount,
       note: note.slice(0, 1000),
       timestamp: body.timestamp || new Date().toISOString(),
     };
