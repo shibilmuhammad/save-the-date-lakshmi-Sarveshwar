@@ -29,14 +29,13 @@
 
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23F7F4E9' stroke='%23C6A36A' stroke-width='1.5'/%3E%3Cpath d='M16 7.5C17.8 11.4 20.6 14.2 24.5 16C20.6 17.8 17.8 20.6 16 24.5C14.2 20.6 11.4 17.8 7.5 16C11.4 14.2 14.2 11.4 16 7.5Z' fill='%23B87958'/%3E%3C/svg%3E" />
 
-  <!-- Preconnect & Google Fonts -->
+  <!-- Preconnect & Google Fonts (pruned to used families & weights) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Allura&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,400&family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Allura&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=DM+Sans:wght@400;500&family=Playfair+Display:wght@500&display=swap" rel="stylesheet" />
 
-  <link rel="preload" as="image" href="assets/media/video-poster.jpg" />
-  <link rel="preload" as="image" href="assets/media/hero-full.jpg" />
-  <link rel="stylesheet" href="css/styles.css" />
+  <link rel="preload" as="image" href="assets/media/video-poster.webp" fetchpriority="high" />
+  <link rel="stylesheet" href="css/styles.min.css" />
 </head>
 <body class="is-locked">
   <!-- =====================================================================
@@ -53,12 +52,12 @@
         muted
         playsinline
         webkit-playsinline
-        preload="auto"
-        poster="assets/media/video-poster.jpg"
+        preload="metadata"
+        poster="assets/media/video-poster.webp"
         aria-label="Sarveshwar and Lakshmi wedding invitation opening video"
       >
-        <source id="intro-video-primary" src="assets/media/opening-intro-faststart.mp4" type="video/mp4" />
-        <source id="intro-video-fallback" src="assets/videos/Wedding_invitation_opening_video%E2%80%A6_a800acd3_1080p.mp4" type="video/mp4" />
+        <source id="intro-video-webm" src="assets/media/opening-intro.webm" type="video/webm" />
+        <source id="intro-video-mp4" src="assets/media/opening-intro.mp4" type="video/mp4" />
       </video>
 
       <!-- Subtle top/bottom vignette for contrast without covering the art -->
@@ -114,8 +113,8 @@
     </div>
   </section>
 
-  <!-- Site-wide background audio track -->
-  <audio id="bg-music" loop preload="auto"></audio>
+  <!-- Site-wide background audio track (deferred until visitor opens) -->
+  <audio id="bg-music" loop preload="none"></audio>
 
   <!-- Subtle floating ambient music control (visible after opening) -->
   <button
@@ -151,10 +150,11 @@
         <img
           id="hero-portrait-img"
           class="hero-scene-img"
-          src="assets/media/hero-full.jpg"
+          src="assets/media/hero-full.webp"
           alt="Sarveshwar and Lakshmi in traditional Kerala wedding attire in front of Guruvayur Temple"
           width="768"
           height="1024"
+          loading="lazy"
           decoding="async"
         />
         <div class="hero-scene-sky-blend"></div>
@@ -383,7 +383,110 @@
     </section>
 
     <!-- ===================================================================
-         7. CLOSING SECTION
+         7. RSVP SECTION
+         =================================================================== -->
+    <section id="rsvp" class="section rsvp-section" aria-labelledby="rsvp-heading">
+      <div class="section-inner reveal-on-scroll">
+        <div class="section-heading-group">
+          <p id="rsvp-eyebrow" class="section-eyebrow">Kindly Respond</p>
+          <h2 id="rsvp-heading" class="rsvp-heading">RSVP</h2>
+          <div class="ornamental-divider rsvp-divider" aria-hidden="true">
+            <svg viewBox="0 0 240 24" fill="none">
+              <path d="M24 12 H100 M140 12 H216" stroke="#C6A36A" stroke-width="0.9" stroke-opacity="0.7" />
+              <path d="M120 7 L124.5 12 L120 17 L115.5 12 Z" stroke="#C6A36A" stroke-width="1" fill="#F7F4E9" />
+            </svg>
+          </div>
+          <p id="rsvp-subtitle" class="rsvp-subtitle">
+            Your presence would mean the world to us. Kindly let us know if you will join us as we begin our forever.
+          </p>
+        </div>
+
+        <article class="rsvp-card">
+          <div class="rsvp-card-frame">
+            <form id="rsvp-form" class="rsvp-form" novalidate>
+              <div class="rsvp-field">
+                <label id="rsvp-name-label" class="rsvp-label" for="rsvp-name">FULL NAME</label>
+                <input
+                  id="rsvp-name"
+                  class="rsvp-input"
+                  name="name"
+                  type="text"
+                  autocomplete="name"
+                  required
+                  minlength="2"
+                  maxlength="120"
+                  placeholder="Enter your full name"
+                />
+              </div>
+
+              <div class="rsvp-field">
+                <label id="rsvp-email-label" class="rsvp-label" for="rsvp-email">EMAIL</label>
+                <input
+                  id="rsvp-email"
+                  class="rsvp-input"
+                  name="email"
+                  type="email"
+                  autocomplete="email"
+                  maxlength="160"
+                  placeholder="Enter your email"
+                />
+              </div>
+
+              <fieldset class="rsvp-field rsvp-fieldset">
+                <legend id="rsvp-attendance-label" class="rsvp-label">WILL YOU BE ATTENDING?</legend>
+                <div class="rsvp-radio-group">
+                  <label class="rsvp-radio-card">
+                    <input type="radio" name="attendance" value="attending" checked />
+                    <span class="rsvp-radio-circle" aria-hidden="true"></span>
+                    <span id="rsvp-accept-label" class="rsvp-radio-text">Joyfully accepts</span>
+                  </label>
+
+                  <label class="rsvp-radio-card">
+                    <input type="radio" name="attendance" value="declining" />
+                    <span class="rsvp-radio-circle" aria-hidden="true"></span>
+                    <span id="rsvp-decline-label" class="rsvp-radio-text">Regretfully declines</span>
+                  </label>
+                </div>
+              </fieldset>
+
+              <div class="rsvp-field">
+                <label id="rsvp-note-label" class="rsvp-label" for="rsvp-note">A NOTE FOR SARVESHWAR &amp; LAKSHMI (OPTIONAL)</label>
+                <textarea
+                  id="rsvp-note"
+                  class="rsvp-input rsvp-textarea"
+                  name="note"
+                  rows="3"
+                  maxlength="1000"
+                  placeholder="Share your wishes"
+                ></textarea>
+              </div>
+
+              <p id="rsvp-error" class="rsvp-error" role="alert" hidden></p>
+
+              <button id="rsvp-submit-btn" class="rsvp-submit-btn" type="submit">
+                <span id="rsvp-submit-label">SEND RSVP</span>
+              </button>
+            </form>
+
+            <div id="rsvp-success" class="rsvp-success" hidden>
+              <div class="rsvp-success-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+              </div>
+              <h3 class="rsvp-success-title">Response Received</h3>
+              <p id="rsvp-success-msg" class="rsvp-success-msg">Thank you! We're so excited to celebrate with you.</p>
+              <button id="rsvp-reset-btn" class="event-cta-btn" type="button">
+                <span>Send Another Response</span>
+              </button>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         8. CLOSING SECTION
          =================================================================== -->
     <footer id="closing" class="section closing-section">
       <div class="section-inner reveal-on-scroll">
@@ -458,7 +561,7 @@
     </div>
   </div>
 
-  <script src="js/config.js"></script>
-  <script src="js/app.js"></script>
+  <script src="js/config.js" defer></script>
+  <script src="js/app.min.js" defer></script>
 </body>
 </html>

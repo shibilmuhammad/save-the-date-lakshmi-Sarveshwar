@@ -78,32 +78,34 @@
     }
   }
 
+  const prefersReducedMotion =
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
   // =========================================================================
-  // HYDRATE CONTENT FROM CENTRAL CONFIG
+  // HYDRATE CONTENT FROM CENTRAL CONFIG (batched with DocumentFragments)
   // =========================================================================
   function populateContent() {
     document.title = config.couple.pageTitle;
 
-    // Intro video & button
+    // Intro video (metadata first so poster renders immediately; full buffer after load)
     const videoEl = document.getElementById("intro-video");
-    const primarySource = document.getElementById("intro-video-primary");
-    const fallbackSource = document.getElementById("intro-video-fallback");
+    const webmSource = document.getElementById("intro-video-webm");
+    const mp4Source = document.getElementById("intro-video-mp4");
 
     if (videoEl) {
       videoEl.muted = true;
       videoEl.volume = 0;
       videoEl.setAttribute("poster", encodeURI(config.intro.posterSrc));
-      if (primarySource) primarySource.src = encodeURI(config.intro.videoSrc);
-      if (fallbackSource) fallbackSource.src = encodeURI(config.intro.fallbackVideoSrc);
-      videoEl.load();
+      if (webmSource && config.intro.webmSrc) webmSource.src = encodeURI(config.intro.webmSrc);
+      if (mp4Source) mp4Source.src = encodeURI(config.intro.videoSrc);
     }
 
-    // Site-wide background MP3 audio
+    // Site-wide background MP3 audio (deferred until user taps to open)
     const bgAudioEl = document.getElementById("bg-music");
     if (bgAudioEl && config.audio && config.audio.src) {
       bgAudioEl.src = encodeURI(config.audio.src);
       bgAudioEl.volume = typeof config.audio.volume === "number" ? config.audio.volume : 0.75;
-      bgAudioEl.load();
     }
 
     setText("tap-to-open-label", config.intro.buttonLabel);
@@ -120,7 +122,7 @@
 
     const heroNamesEl = document.getElementById("hero-names");
     if (heroNamesEl) {
-      heroNamesEl.innerHTML = "";
+      const frag = document.createDocumentFragment();
       const p1 = document.createElement("span");
       p1.className = "name-word";
       p1.textContent = config.couple.partnerOne;
@@ -133,7 +135,9 @@
       p2.className = "name-word";
       p2.textContent = config.couple.partnerTwo;
 
-      heroNamesEl.append(p1, amp, p2);
+      frag.append(p1, amp, p2);
+      heroNamesEl.textContent = "";
+      heroNamesEl.appendChild(frag);
     }
 
     setText("hero-date", config.hero.dateText);
@@ -150,12 +154,14 @@
     setText("story-heading", config.story.heading);
     const storyBox = document.getElementById("story-paragraphs");
     if (storyBox) {
-      storyBox.innerHTML = "";
+      const frag = document.createDocumentFragment();
       config.story.paragraphs.forEach((text) => {
         const p = document.createElement("p");
         p.textContent = text;
-        storyBox.appendChild(p);
+        frag.appendChild(p);
       });
+      storyBox.textContent = "";
+      storyBox.appendChild(frag);
     }
 
     // Gallery
@@ -167,6 +173,27 @@
     setText("events-eyebrow", config.events.eyebrow);
     setText("events-heading", config.events.heading);
     renderEventCards();
+
+    // RSVP
+    if (config.rsvp) {
+      setText("rsvp-eyebrow", config.rsvp.eyebrow);
+      setText("rsvp-heading", config.rsvp.heading);
+      setText("rsvp-subtitle", config.rsvp.subtitle);
+      setText("rsvp-name-label", config.rsvp.nameLabel);
+      setText("rsvp-email-label", config.rsvp.emailLabel);
+      setText("rsvp-attendance-label", config.rsvp.attendanceLabel);
+      setText("rsvp-accept-label", config.rsvp.acceptLabel);
+      setText("rsvp-decline-label", config.rsvp.declineLabel);
+      setText("rsvp-note-label", config.rsvp.noteLabel);
+      setText("rsvp-submit-label", config.rsvp.submitLabel);
+
+      const nameInput = document.getElementById("rsvp-name");
+      const emailInput = document.getElementById("rsvp-email");
+      const noteInput = document.getElementById("rsvp-note");
+      if (nameInput && config.rsvp.namePlaceholder) nameInput.placeholder = config.rsvp.namePlaceholder;
+      if (emailInput && config.rsvp.emailPlaceholder) emailInput.placeholder = config.rsvp.emailPlaceholder;
+      if (noteInput && config.rsvp.notePlaceholder) noteInput.placeholder = config.rsvp.notePlaceholder;
+    }
 
     // Closing
     const closingMsg = document.getElementById("closing-message");
@@ -208,7 +235,7 @@
       !isGalleryVisible ||
       isGalleryPaused ||
       document.hidden ||
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      prefersReducedMotion
     ) {
       return;
     }
@@ -222,8 +249,8 @@
     const dotsWrap = document.getElementById("gallery-dots");
     if (!track || !dotsWrap) return;
 
-    track.innerHTML = "";
-    dotsWrap.innerHTML = "";
+    const slideFrag = document.createDocumentFragment();
+    const dotFrag = document.createDocumentFragment();
 
     config.gallery.slides.forEach((slide, idx) => {
       const figure = document.createElement("figure");
@@ -235,13 +262,13 @@
       img.src = encodeURI(slide.src);
       img.alt = slide.alt || `${config.couple.displayNames} photo ${idx + 1}`;
       img.decoding = "async";
-      img.loading = idx === 0 ? "eager" : "lazy";
+      img.loading = "lazy";
       if (slide.objectPosition) {
         img.style.objectPosition = slide.objectPosition;
       }
 
       figure.appendChild(img);
-      track.appendChild(figure);
+      slideFrag.appendChild(figure);
 
       const dot = document.createElement("button");
       dot.type = "button";
@@ -250,11 +277,15 @@
       dot.setAttribute("aria-selected", idx === 0 ? "true" : "false");
       dot.setAttribute("aria-label", `View photo ${idx + 1} of ${config.gallery.slides.length}`);
       dot.addEventListener("click", () => goToSlide(idx));
-      dotsWrap.appendChild(dot);
+      dotFrag.appendChild(dot);
     });
 
+    track.textContent = "";
+    dotsWrap.textContent = "";
+    track.appendChild(slideFrag);
+    dotsWrap.appendChild(dotFrag);
+
     updateGalleryCounter();
-    scheduleGalleryAutoPlay();
   }
 
   function goToSlide(index) {
@@ -282,6 +313,13 @@
       dot.classList.toggle("is-active", active);
       dot.setAttribute("aria-selected", active ? "true" : "false");
     });
+
+    // Pre-warm next slide ahead of auto-advance so transitions stay seamless
+    const nextIdx = (currentSlide + 1) % total;
+    const nextImg = slides[nextIdx] ? slides[nextIdx].querySelector("img") : null;
+    if (nextImg && nextImg.loading === "lazy") {
+      nextImg.loading = "eager";
+    }
 
     updateGalleryCounter();
     scheduleGalleryAutoPlay();
@@ -404,6 +442,8 @@
             entries.forEach((entry) => {
               isGalleryVisible = entry.isIntersecting;
               if (isGalleryVisible) {
+                const firstImg = track.querySelector("img");
+                if (firstImg && firstImg.loading === "lazy") firstImg.loading = "eager";
                 scheduleGalleryAutoPlay();
               } else {
                 clearGalleryAutoPlay();
@@ -418,14 +458,6 @@
         scheduleGalleryAutoPlay();
       }
     }
-
-    document.addEventListener("visibilitychange", () => {
-      if (document.hidden) {
-        clearGalleryAutoPlay();
-      } else {
-        scheduleGalleryAutoPlay();
-      }
-    });
   }
 
   // =========================================================================
@@ -436,7 +468,7 @@
   function renderEventCards() {
     const list = document.getElementById("events-list");
     if (!list) return;
-    list.innerHTML = "";
+    const frag = document.createDocumentFragment();
 
     config.events.items.forEach((ev) => {
       const card = document.createElement("article");
@@ -483,12 +515,14 @@
       ctaWrap.className = "event-cta-wrap";
 
       if (ev.mapUrl && ev.mapUrl.trim() !== "") {
+        const isViewLocation = (ev.actionLabel || "").toLowerCase().includes("location");
         const link = document.createElement("a");
-        link.className = "event-cta-btn event-cta-btn--primary";
+        link.className = isViewLocation ? "event-cta-btn" : "event-cta-btn event-cta-btn--primary";
         link.href = ev.mapUrl;
         link.target = "_blank";
         link.rel = "noopener noreferrer";
-        link.innerHTML = `${DIRECTIONS_ICON}<span>${escapeHtml(ev.actionLabel || "Get Directions")}</span>`;
+        const iconSvg = isViewLocation ? PIN_ICON : DIRECTIONS_ICON;
+        link.innerHTML = `${iconSvg}<span>${escapeHtml(ev.actionLabel || "Get Directions")}</span>`;
         ctaWrap.appendChild(link);
       } else {
         const btn = document.createElement("button");
@@ -500,8 +534,11 @@
       }
 
       card.appendChild(ctaWrap);
-      list.appendChild(card);
+      frag.appendChild(card);
     });
+
+    list.textContent = "";
+    list.appendChild(frag);
   }
 
   function openLocationModal(ev, triggerEl) {
@@ -590,9 +627,7 @@
   // =========================================================================
   function initFloatingBotanicals() {
     const container = document.getElementById("floating-botanicals");
-    if (!container) return;
-
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!container || prefersReducedMotion) return;
 
     const leafSvg = `
       <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -613,10 +648,9 @@
       { x: "78%", size: 12, dur: 18.5, delay: 3.4, sway: -28, rot: 18, opacity: 0.45, color: "rgba(165, 173, 139, 0.62)" },
       { x: "86%", size: 17, dur: 15.5, delay: 10.8, sway: 20, rot: -28, opacity: 0.54, color: "rgba(104, 116, 81, 0.52)" },
       { x: "93%", size: 14, dur: 16.5, delay: 6.1, sway: -22, rot: 38, opacity: 0.5, color: "rgba(136, 152, 104, 0.58)" },
-      { x: "18%", size: 14, dur: 16, delay: 13.4, sway: 26, rot: 62, opacity: 0.46, color: "rgba(124, 140, 94, 0.5)" },
-      { x: "81%", size: 15, dur: 14.5, delay: 12.1, sway: -24, rot: -52, opacity: 0.5, color: "rgba(146, 160, 116, 0.58)" },
     ];
 
+    const frag = document.createDocumentFragment();
     leaves.forEach((leaf) => {
       const el = document.createElement("span");
       el.className = "botanical-particle botanical-particle--leaf";
@@ -629,19 +663,19 @@
       el.style.setProperty("--max-opacity", String(leaf.opacity));
       el.style.setProperty("--leaf-color", leaf.color);
       el.innerHTML = leafSvg;
-      container.appendChild(el);
+      frag.appendChild(el);
     });
+    container.appendChild(frag);
   }
 
   // =========================================================================
-  // SAVE THE DATE ENTRANCE & TEMPORARY CONFETTI BURST (triggers once)
+  // SAVE THE DATE ENTRANCE & LAYERED CANVAS CONFETTI BURST (triggers once)
   // =========================================================================
   function initSaveDateAnimations() {
     const section = document.getElementById("save-the-date");
     const card = document.getElementById("save-date-card");
     if (!section || !card) return;
 
-    const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let hasTriggered = false;
 
     function triggerConfettiSequence() {
@@ -650,34 +684,59 @@
       const host = section.querySelector(".section-inner") || section;
 
       const palette = [
-        { bg: "#C6A36A", border: "none" },                     // champagne gold
-        { bg: "#D7BA84", border: "none" },                     // soft gold
-        { bg: "#DFD2B8", border: "none" },                     // warm beige
-        { bg: "#E8DEC8", border: "none" },                     // light warm beige
-        { bg: "#A5AD8B", border: "none" },                     // muted sage green
-        { bg: "#B8C39E", border: "none" },                     // pale sage green
-        { bg: "#E8B4A6", border: "none" },                     // soft blush pink
-        { bg: "#F0C9BE", border: "none" },                     // delicate blush pink
-        { bg: "#FAF6EA", border: "1px solid rgba(198,163,106,0.32)" }, // ivory
+        { bg: "#C6A36A", stroke: null },                   // champagne gold
+        { bg: "#D7BA84", stroke: null },                   // soft gold
+        { bg: "#DFD2B8", stroke: null },                   // warm beige
+        { bg: "#E8DEC8", stroke: null },                   // light warm beige
+        { bg: "#A5AD8B", stroke: null },                   // muted sage green
+        { bg: "#B8C39E", stroke: null },                   // pale sage green
+        { bg: "#E8B4A6", stroke: null },                   // soft blush pink
+        { bg: "#F0C9BE", stroke: null },                   // delicate blush pink
+        { bg: "#FAF6EA", stroke: "rgba(198,163,106,0.4)" }, // ivory
       ];
 
-      // Two layered containers for depth: behind card (z:1) and in front of card (z:10)
-      const backLayer = document.createElement("div");
-      backLayer.className = "confetti-layer confetti-layer--back";
-      backLayer.setAttribute("aria-hidden", "true");
+      // Two canvas layers for depth: behind card (z:1) and in front of card (z:10)
+      const backCanvas = document.createElement("canvas");
+      backCanvas.className = "confetti-canvas confetti-canvas--back";
+      backCanvas.setAttribute("aria-hidden", "true");
 
-      const frontLayer = document.createElement("div");
-      frontLayer.className = "confetti-layer confetti-layer--front";
-      frontLayer.setAttribute("aria-hidden", "true");
+      const frontCanvas = document.createElement("canvas");
+      frontCanvas.className = "confetti-canvas confetti-canvas--front";
+      frontCanvas.setAttribute("aria-hidden", "true");
 
-      host.appendChild(backLayer);
-      host.appendChild(frontLayer);
+      host.append(backCanvas, frontCanvas);
+
+      const backCtx = backCanvas.getContext("2d");
+      const frontCtx = frontCanvas.getContext("2d");
+      if (!backCtx || !frontCtx) {
+        backCanvas.remove();
+        frontCanvas.remove();
+        return;
+      }
+
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      let cssW = 1;
+      let cssH = 1;
+
+      function syncCanvasSize() {
+        const rect = frontCanvas.getBoundingClientRect();
+        cssW = Math.max(1, Math.round(rect.width));
+        cssH = Math.max(1, Math.round(rect.height));
+        [backCanvas, frontCanvas].forEach((c) => {
+          c.width = cssW * dpr;
+          c.height = cssH * dpr;
+        });
+        backCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        frontCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      syncCanvasSize();
 
       const particles = [];
       let rafId = null;
       let lastTime = 0;
 
-      // 6 celebratory bursts staggered across ~3.4s, fading out over ~5.5s total
+      // 6 celebratory bursts staggered across ~3.4s, fading naturally over ~5.5s
       const burstSchedule = [
         { delay: 500, count: 42, spreadScale: 1.05 },
         { delay: 1020, count: 36, spreadScale: 1.0 },
@@ -690,71 +749,57 @@
 
       function spawnBurst(count, spreadScale) {
         const cardRect = card.getBoundingClientRect();
-        const layerRect = frontLayer.getBoundingClientRect();
+        const layerRect = frontCanvas.getBoundingClientRect();
         if (cardRect.width === 0 || layerRect.width === 0) return;
 
-        // Center of the date card in layer-local coordinates
+        if (Math.round(layerRect.width) !== cssW || Math.round(layerRect.height) !== cssH) {
+          syncCanvasSize();
+        }
+
         const cx = cardRect.left + cardRect.width / 2 - layerRect.left;
         const cy = cardRect.top + cardRect.height / 2 - layerRect.top;
 
         for (let i = 0; i < count; i++) {
-          const el = document.createElement("span");
-          el.className = "confetti-piece";
-
-          // Mix tiny rectangles, small squares, and delicate petal-like shapes
           const shapeRoll = i % 5;
-          let w;
-          let h;
-          let radius;
-          if (shapeRoll === 0 || shapeRoll === 3) {
-            // Tiny rectangular ribbon
-            w = 7 + Math.random() * 4;
-            h = 3 + Math.random() * 1.8;
-            radius = "1.5px";
-          } else if (shapeRoll === 1) {
-            // Small square
+          let shape = "rect";
+          let w = 7 + Math.random() * 4;
+          let h = 3 + Math.random() * 1.8;
+
+          if (shapeRoll === 1) {
+            shape = "square";
             w = 4.5 + Math.random() * 2.2;
             h = w;
-            radius = "1.2px";
-          } else {
-            // Delicate petal-like shape
-            w = 6 + Math.random() * 3;
-            h = 4 + Math.random() * 2;
-            radius = "75% 15% 75% 15%";
+          } else if (shapeRoll === 2 || shapeRoll === 4) {
+            shape = "petal";
+            w = 6.5 + Math.random() * 3;
+            h = 3.8 + Math.random() * 2;
           }
 
           const swatch = palette[Math.floor(Math.random() * palette.length)];
-          el.style.width = `${w.toFixed(1)}px`;
-          el.style.height = `${h.toFixed(1)}px`;
-          el.style.backgroundColor = swatch.bg;
-          el.style.borderRadius = radius;
-          if (swatch.border !== "none") {
-            el.style.border = swatch.border;
-          }
-
-          // ~35% behind card, ~65% in front for natural depth
           const isBack = Math.random() < 0.35;
-          (isBack ? backLayer : frontLayer).appendChild(el);
-
-          // 360-degree outward trajectory (upward, sideways, diagonal, downward)
           const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.55;
           const speed = (185 + Math.random() * 255) * spreadScale;
           const startOffsetX = (Math.random() - 0.5) * cardRect.width * 0.72;
           const startOffsetY = (Math.random() - 0.5) * cardRect.height * 0.62;
 
           particles.push({
-            el,
+            isBack,
+            shape,
+            w,
+            h,
+            bg: swatch.bg,
+            stroke: swatch.stroke,
             x: cx + startOffsetX,
             y: cy + startOffsetY,
             vx: Math.cos(angle) * speed,
-            vy: Math.sin(angle) * speed - (90 + Math.random() * 90), // upward lift before falling
-            gravity: 230 + Math.random() * 105, // lighter petals drift more gently
+            vy: Math.sin(angle) * speed - (90 + Math.random() * 90),
+            gravity: 230 + Math.random() * 105,
             drag: 0.24 + Math.random() * 0.14,
             swayAmp: 12 + Math.random() * 22,
             swayFreq: 2.2 + Math.random() * 2.8,
             swayPhase: Math.random() * Math.PI * 2,
-            rot: Math.random() * 360,
-            vRot: (Math.random() - 0.5) * 460,
+            rot: (Math.random() * 360 * Math.PI) / 180,
+            vRot: ((Math.random() - 0.5) * 460 * Math.PI) / 180,
             maxOpacity: isBack ? 0.78 : 0.94,
             age: 0,
             life: 1.85 + Math.random() * 0.85,
@@ -767,10 +812,40 @@
         }
       }
 
+      function drawParticle(ctx, p, opacity) {
+        ctx.save();
+        ctx.globalAlpha = opacity;
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.fillStyle = p.bg;
+
+        if (p.shape === "petal") {
+          ctx.beginPath();
+          ctx.moveTo(-p.w * 0.5, 0);
+          ctx.quadraticCurveTo(0, -p.h * 0.75, p.w * 0.5, 0);
+          ctx.quadraticCurveTo(0, p.h * 0.75, -p.w * 0.5, 0);
+          ctx.fill();
+          if (p.stroke) {
+            ctx.strokeStyle = p.stroke;
+            ctx.lineWidth = 0.8;
+            ctx.stroke();
+          }
+        } else {
+          ctx.fillRect(-p.w * 0.5, -p.h * 0.5, p.w, p.h);
+          if (p.stroke) {
+            ctx.strokeStyle = p.stroke;
+            ctx.lineWidth = 0.8;
+            ctx.strokeRect(-p.w * 0.5, -p.h * 0.5, p.w, p.h);
+          }
+        }
+
+        ctx.restore();
+      }
+
       function cleanupLayersIfDone() {
         if (scheduledBurstsLeft <= 0 && particles.length === 0) {
-          if (backLayer.parentNode) backLayer.remove();
-          if (frontLayer.parentNode) frontLayer.remove();
+          backCanvas.remove();
+          frontCanvas.remove();
         }
       }
 
@@ -778,11 +853,13 @@
         const dt = Math.min(0.05, (now - lastTime) / 1000);
         lastTime = now;
 
+        backCtx.clearRect(0, 0, cssW, cssH);
+        frontCtx.clearRect(0, 0, cssW, cssH);
+
         for (let i = particles.length - 1; i >= 0; i--) {
           const p = particles[i];
           p.age += dt;
           if (p.age >= p.life) {
-            p.el.remove();
             particles.splice(i, 1);
             continue;
           }
@@ -791,13 +868,11 @@
           p.vx *= frameDrag;
           p.vy = p.vy * frameDrag + p.gravity * dt;
 
-          // Sideways flutter drift during descent
           const flutterVx = Math.cos(p.age * p.swayFreq + p.swayPhase) * p.swayAmp;
           p.x += (p.vx + flutterVx) * dt;
           p.y += p.vy * dt;
           p.rot += p.vRot * dt;
 
-          // Smooth gradual fade-out over the final 45% of lifetime
           const progress = p.age / p.life;
           let opacity = p.maxOpacity;
           if (progress > 0.55) {
@@ -805,8 +880,7 @@
             opacity = p.maxOpacity * Math.pow(Math.max(0, 1 - fadeT), 1.4);
           }
 
-          p.el.style.transform = `translate3d(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px, 0) rotate(${p.rot.toFixed(1)}deg)`;
-          p.el.style.opacity = opacity.toFixed(3);
+          drawParticle(p.isBack ? backCtx : frontCtx, p, opacity);
         }
 
         if (particles.length > 0) {
@@ -914,14 +988,38 @@
     let userWantsSound = true;
     let safetyTimer = null;
 
-    // Prevent scroll/wheel/touchmove while locked on opening screen
+    // Attach scroll-blocking listeners ONLY while the intro is locked,
+    // then remove them so mobile browser scrolling stays 100% off-main-thread
     const blockScroll = (e) => {
       if (document.body.classList.contains("is-locked")) {
         e.preventDefault();
       }
     };
-    window.addEventListener("touchmove", blockScroll, { passive: false });
-    window.addEventListener("wheel", blockScroll, { passive: false });
+
+    function setScrollLock(locked) {
+      if (locked) {
+        document.body.classList.add("is-locked");
+        window.addEventListener("touchmove", blockScroll, { passive: false });
+        window.addEventListener("wheel", blockScroll, { passive: false });
+      } else {
+        document.body.classList.remove("is-locked");
+        window.removeEventListener("touchmove", blockScroll, { passive: false });
+        window.removeEventListener("wheel", blockScroll, { passive: false });
+      }
+    }
+
+    setScrollLock(true);
+
+    // Upgrade video buffering after initial screen settles
+    window.addEventListener(
+      "load",
+      () => {
+        if (video && video.preload !== "auto") {
+          video.preload = "auto";
+        }
+      },
+      { once: true }
+    );
 
     function updateSoundButtons() {
       const playing = Boolean(bgAudioEl && !bgAudioEl.paused);
@@ -961,7 +1059,7 @@
 
       window.setTimeout(() => {
         window.scrollTo(0, 0);
-        document.body.classList.remove("is-locked");
+        setScrollLock(false);
         document.body.classList.add("is-opened");
         if (mainInvitation) mainInvitation.setAttribute("aria-hidden", "false");
         window.dispatchEvent(new CustomEvent("invitation:opened"));
@@ -999,6 +1097,15 @@
 
       if (video.ended || (video.duration && video.currentTime >= video.duration - 0.15)) {
         video.currentTime = 0;
+      }
+
+      // Pre-decode Hero image in background during the 8s intro so reveal has 0ms decode hitch
+      const portraitImg = document.getElementById("hero-portrait-img");
+      if (portraitImg) {
+        portraitImg.loading = "eager";
+        if (typeof portraitImg.decode === "function") {
+          portraitImg.decode().catch(() => {});
+        }
       }
 
       // Always keep video audio muted; play the supplied MP3 across the entire site
@@ -1110,9 +1217,11 @@
       mainMusicBtn.addEventListener("click", toggleSiteMusic);
     }
 
-    // Pause audio cleanly if visitor switches away from the browser tab/app
+    // Pause audio, video, falling leaves, and gallery timer cleanly when tab/app is hidden
     document.addEventListener("visibilitychange", () => {
+      document.body.classList.toggle("is-page-hidden", document.hidden);
       if (document.hidden) {
+        clearGalleryAutoPlay();
         if (siteAudio.isPlaying) {
           siteAudio.stop();
           updateSoundButtons();
@@ -1120,6 +1229,8 @@
         if (video && !video.paused && !hasRevealed) {
           video.pause();
         }
+      } else {
+        scheduleGalleryAutoPlay();
       }
     });
 
@@ -1131,7 +1242,7 @@
         window.scrollTo({ top: 0, behavior: "instant" });
 
         document.body.classList.remove("is-opened");
-        document.body.classList.add("is-locked");
+        setScrollLock(true);
         if (mainInvitation) mainInvitation.setAttribute("aria-hidden", "true");
         if (mainMusicBtn) mainMusicBtn.classList.add("is-hidden");
 
@@ -1146,6 +1257,158 @@
   }
 
   // =========================================================================
+  // RSVP SUBMISSION CONTROLLER (Resend Serverless API + FormSubmit Fallback)
+  // =========================================================================
+  function initRsvpForm() {
+    const form = document.getElementById("rsvp-form");
+    const submitBtn = document.getElementById("rsvp-submit-btn");
+    const submitLabel = document.getElementById("rsvp-submit-label");
+    const errorEl = document.getElementById("rsvp-error");
+    const successEl = document.getElementById("rsvp-success");
+    const successMsgEl = document.getElementById("rsvp-success-msg");
+    const resetBtn = document.getElementById("rsvp-reset-btn");
+    if (!form || !submitBtn) return;
+
+    const defaultSubmitText = (config.rsvp && config.rsvp.submitLabel) || "SEND RSVP";
+    const endpoint = (config.rsvp && config.rsvp.endpoint) || "/api/rsvp";
+    const fallbackEmail = (config.rsvp && config.rsvp.fallbackEmail) || "laxmeshankar@gmail.com";
+
+    function showError(msg) {
+      if (!errorEl) return;
+      errorEl.textContent = msg;
+      errorEl.hidden = false;
+    }
+
+    function clearError() {
+      if (!errorEl) return;
+      errorEl.textContent = "";
+      errorEl.hidden = true;
+    }
+
+    async function submitViaFormSubmit(payload) {
+      const attendanceText =
+        payload.attendance === "attending" ? "Joyfully accepts" : "Regretfully declines";
+      const res = await fetch(`https://formsubmit.co/ajax/${encodeURIComponent(fallbackEmail)}`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify({
+          _subject:
+            payload.attendance === "attending"
+              ? `RSVP: ${payload.name} joyfully accepts`
+              : `RSVP: ${payload.name} regretfully declines`,
+          _captcha: "false",
+          _template: "table",
+          Couple: config.couple.displayNames,
+          "Full Name": payload.name,
+          Email: payload.email || "Not provided",
+          Response: attendanceText,
+          Note: payload.note || "No message provided",
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || (data.success !== true && data.success !== "true")) {
+        throw new Error(data.message || "Unable to send RSVP right now.");
+      }
+      return {
+        success: true,
+        message:
+          payload.attendance === "attending"
+            ? "Thank you! We're so excited to celebrate with you."
+            : "Thank you for letting us know. Your warm wishes mean so much to us.",
+      };
+    }
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      clearError();
+
+      const name = String(form.elements.name.value || "").trim();
+      const email = String(form.elements.email.value || "").trim();
+      const attendance = form.elements.attendance.value === "declining" ? "declining" : "attending";
+      const note = String(form.elements.note.value || "").trim();
+
+      if (name.length < 2) {
+        showError("Please enter your full name (at least 2 characters).");
+        form.elements.name.focus();
+        return;
+      }
+
+      if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        showError("Please enter a valid email address or leave it blank.");
+        form.elements.email.focus();
+        return;
+      }
+
+      submitBtn.disabled = true;
+      if (submitLabel) submitLabel.textContent = "SENDING...";
+
+      const payload = {
+        name,
+        email,
+        attendance,
+        note,
+        timestamp: new Date().toISOString(),
+      };
+
+      try {
+        let data = null;
+        let usedFallback = false;
+
+        try {
+          const res = await fetch(endpoint, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Accept: "application/json",
+            },
+            body: JSON.stringify(payload),
+          });
+
+          // If static host has no /api/rsvp function (404/405/501), fall back cleanly to FormSubmit AJAX
+          if (res.status === 404 || res.status === 405 || res.status === 501) {
+            usedFallback = true;
+            data = await submitViaFormSubmit(payload);
+          } else {
+            data = await res.json().catch(() => ({}));
+            if (!res.ok || !data.success) {
+              throw new Error(data.error || "Unable to send RSVP. Please try again.");
+            }
+          }
+        } catch (primaryErr) {
+          if (!usedFallback && primaryErr && primaryErr.name === "TypeError") {
+            data = await submitViaFormSubmit(payload);
+          } else {
+            throw primaryErr;
+          }
+        }
+
+        if (successMsgEl && data && data.message) {
+          successMsgEl.textContent = data.message;
+        }
+        form.hidden = true;
+        if (successEl) successEl.hidden = false;
+      } catch (err) {
+        showError((err && err.message) || "Unable to send RSVP right now. Please try again.");
+      } finally {
+        submitBtn.disabled = false;
+        if (submitLabel) submitLabel.textContent = defaultSubmitText;
+      }
+    });
+
+    if (resetBtn) {
+      resetBtn.addEventListener("click", () => {
+        form.reset();
+        clearError();
+        if (successEl) successEl.hidden = true;
+        form.hidden = false;
+      });
+    }
+  }
+
+  // =========================================================================
   // BOOTSTRAP
   // =========================================================================
   document.addEventListener("DOMContentLoaded", () => {
@@ -1155,6 +1418,7 @@
     initFloatingBotanicals();
     initSaveDateAnimations();
     initScrollReveal();
+    initRsvpForm();
     initIntroController();
   });
 })();

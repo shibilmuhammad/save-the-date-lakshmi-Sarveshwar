@@ -16,18 +16,18 @@ window.INVITATION_CONFIG = {
     pageTitle: "Sarveshwar & Lakshmi — Wedding Invitation | 24 January 2027",
   },
 
-  // Opening Cinematic Video (8-second portrait video — muted; background MP3 plays instead)
+  // Opening Cinematic Video (720x1280 fast-start muted portrait video)
   intro: {
-    videoSrc: "assets/media/opening-intro-faststart.mp4",
-    fallbackVideoSrc: "assets/videos/Wedding_invitation_opening_video…_a800acd3_1080p.mp4",
-    posterSrc: "assets/media/video-poster.jpg",
+    videoSrc: "assets/media/opening-intro.mp4",
+    webmSrc: "assets/media/opening-intro.webm",
+    posterSrc: "assets/media/video-poster.webp",
     buttonLabel: "TAP TO OPEN",
     hintLabel: "Tap to open your invitation",
   },
 
   // Background Music (plays continuously across the entire website)
   audio: {
-    src: "assets/audio/ullam-paadum-paadal-video-song-2-states-arjun-kapoor-alia-bhatt-sangeet-music_MbsQsGdP.mp3",
+    src: "assets/audio/wedding-theme.mp3",
     volume: 0.75,
   },
 
@@ -35,7 +35,7 @@ window.INVITATION_CONFIG = {
   hero: {
     preTitle: "Together with our families, we joyfully invite you to",
     subtitle: "celebrate our wedding",
-    portraitSrc: "assets/media/hero-full.jpg",
+    portraitSrc: "assets/media/hero-full.webp",
     portraitAlt: "Sarveshwar and Lakshmi in traditional Kerala wedding attire in front of Guruvayur Temple",
     dateText: "24 January 2027",
     dayText: "Sunday",
@@ -68,32 +68,32 @@ window.INVITATION_CONFIG = {
     autoPlayIntervalMs: 3800,
     slides: [
       {
-        src: "assets/imgs/WhatsApp Image 2026-12-10 at 12.24.37 (1).jpeg",
+        src: "assets/imgs/memory-01.webp",
         alt: "Sarveshwar and Lakshmi strolling hand in hand along a blooming garden path",
         objectPosition: "center 20%",
       },
       {
-        src: "assets/imgs/WhatsApp Image 2026-12-10 at 12.23.47.jpeg",
+        src: "assets/imgs/memory-02.webp",
         alt: "Sarveshwar and Lakshmi walking together on a hillside lawn at sunset",
         objectPosition: "center 45%",
       },
       {
-        src: "assets/imgs/WhatsApp Image 2026-12-10 at 12.23.36.jpeg",
+        src: "assets/imgs/memory-03.webp",
         alt: "Sarveshwar and Lakshmi kayaking together on calm tropical waters at sunset",
         objectPosition: "center 25%",
       },
       {
-        src: "assets/imgs/WhatsApp Image 2026-12-10 at 12.24.36.jpeg",
+        src: "assets/imgs/memory-04.webp",
         alt: "Sarveshwar and Lakshmi smiling together during a ride",
         objectPosition: "center 22%",
       },
       {
-        src: "assets/imgs/WhatsApp Image 2026-12-10 at 12.24.38.jpeg",
+        src: "assets/imgs/memory-05.webp",
         alt: "Sarveshwar and Lakshmi smiling together on a train journey",
         objectPosition: "center 22%",
       },
       {
-        src: "assets/imgs/WhatsApp Image 2026-12-10 at 12.24.38 (1).jpeg",
+        src: "assets/imgs/memory-06.webp",
         alt: "Sarveshwar and Lakshmi taking a sunset selfie overlooking misty hills",
         objectPosition: "center 22%",
       },
@@ -116,8 +116,7 @@ window.INVITATION_CONFIG = {
         venue: "Guruvayur Temple",
         addressLines: [],
         actionLabel: "View Location",
-        // Leave mapUrl empty ("") until an official Google Maps link is provided.
-        mapUrl: "",
+        mapUrl: "https://maps.google.com?q=Guruvayur%20Sree%20Krishna%20Temple,%20Temple,%20East%20Nada,%20Guruvayur,%20Keralam%20680101&ftid=0x3ba79461d5c8d24b:0x6f7a8d815f48709e&entry=gps&shh=CAE&lucs=,100826475,94231188,100838877,121816461&g_st=ic",
       },
       {
         id: "wedding",
@@ -149,10 +148,28 @@ window.INVITATION_CONFIG = {
         venue: "Shristi Celestial Banquets, Coimbatore.",
         addressLines: [],
         actionLabel: "View Location",
-        // Leave mapUrl empty ("") until an official Google Maps link is provided.
-        mapUrl: "",
+        mapUrl: "https://maps.app.goo.gl/L8XN2PPfxm4ZrQhD7?g_st=ic",
       },
     ],
+  },
+
+  // RSVP Section
+  rsvp: {
+    eyebrow: "Kindly Respond",
+    heading: "RSVP",
+    subtitle: "Your presence would mean the world to us. Kindly let us know if you will join us as we begin our forever.",
+    nameLabel: "FULL NAME",
+    namePlaceholder: "Enter your full name",
+    emailLabel: "EMAIL",
+    emailPlaceholder: "Enter your email",
+    attendanceLabel: "WILL YOU BE ATTENDING?",
+    acceptLabel: "Joyfully accepts",
+    declineLabel: "Regretfully declines",
+    noteLabel: "A NOTE FOR SARVESHWAR & LAKSHMI (OPTIONAL)",
+    notePlaceholder: "Share your wishes",
+    submitLabel: "SEND RSVP",
+    endpoint: "/api/rsvp",
+    fallbackEmail: "laxmeshankar@gmail.com",
   },
 
   // Closing Blessing Section
