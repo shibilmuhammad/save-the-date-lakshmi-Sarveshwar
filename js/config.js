@@ -61,7 +61,7 @@ window.INVITATION_CONFIG = {
     ],
   },
 
-  // Photo Gallery — Memory Lane (all 7 supplied couple photos)
+  // Photo Gallery — Memory Lane (all 8 supplied couple photos)
   gallery: {
     heading: "The Memory Lane",
     subtitle: "A few favourite moments along our way",
@@ -101,6 +101,11 @@ window.INVITATION_CONFIG = {
         src: "assets/imgs/memory-07.webp",
         alt: "Sarveshwar and Lakshmi smiling together by a sunlit lake framed by blossoms",
         objectPosition: "center 20%",
+      },
+      {
+        src: "assets/imgs/memory-08.webp",
+        alt: "Sarveshwar and Lakshmi smiling together on a sunny garden walk",
+        objectPosition: "center 15%",
       },
     ],
   },
