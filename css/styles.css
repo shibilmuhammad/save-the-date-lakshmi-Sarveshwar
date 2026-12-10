@@ -1309,6 +1309,15 @@ body.is-opened .hero-stagger {
   color: var(--olive);
 }
 
+.event-subtime {
+  margin-top: 2px;
+  font-family: var(--font-serif);
+  font-size: 1rem;
+  font-weight: 500;
+  color: var(--brown);
+  letter-spacing: 0.02em;
+}
+
 .event-venue {
   margin: 0;
   font-family: var(--font-serif);

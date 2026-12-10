@@ -61,7 +61,7 @@ window.INVITATION_CONFIG = {
     ],
   },
 
-  // Photo Gallery — Memory Lane (all 6 supplied couple photos)
+  // Photo Gallery — Memory Lane (all 7 supplied couple photos)
   gallery: {
     heading: "The Memory Lane",
     subtitle: "A few favourite moments along our way",
@@ -97,6 +97,11 @@ window.INVITATION_CONFIG = {
         alt: "Sarveshwar and Lakshmi taking a sunset selfie overlooking misty hills",
         objectPosition: "center 22%",
       },
+      {
+        src: "assets/imgs/memory-07.webp",
+        alt: "Sarveshwar and Lakshmi smiling together by a sunlit lake framed by blossoms",
+        objectPosition: "center 20%",
+      },
     ],
   },
 
@@ -109,7 +114,7 @@ window.INVITATION_CONFIG = {
         id: "thalikettu",
         theme: "sunrise",
         icon: "temple",
-        title: "Guruvayur Thalikettu",
+        title: "Thalikettu Ceremony",
         date: "24 January 2027",
         day: "Sunday",
         time: "5:30 AM",
@@ -122,11 +127,11 @@ window.INVITATION_CONFIG = {
         id: "wedding",
         theme: "terracotta",
         icon: "garland",
-        title: "Wedding Function",
+        title: "Marriage Rituals, Celebration and Lunch",
         date: "24 January 2027",
         day: "Sunday",
-        // NOTE: Provisional end time (12:15 PM) adjusted from 12:15 AM to match 11:45 AM start. Easy to edit here:
-        time: "11:45 AM – 12:15 PM",
+        time: "11.30 Onwards",
+        subTime: "Muhurtham: 11.45 AM to 12.15 PM",
         venue: "PPR Courtyard",
         addressLines: [
           "PPR Courtyard Convention Centre,",

@@ -498,6 +498,13 @@
 
       meta.append(dateRow, timeRow);
 
+      if (ev.subTime) {
+        const subTimeRow = document.createElement("p");
+        subTimeRow.className = "event-meta-row event-subtime";
+        subTimeRow.textContent = ev.subTime;
+        meta.appendChild(subTimeRow);
+      }
+
       const venue = document.createElement("p");
       venue.className = "event-venue";
       venue.textContent = ev.venue;
