@@ -155,7 +155,7 @@ window.INVITATION_CONFIG = {
         date: "25 January 2027",
         day: "Monday",
         time: "5:30 PM onwards",
-        venue: "Shristi Celestial Banquets, Coimbatore.",
+        venue: "Shristi Celestial Banquets, Kovaipudur, Coimbatore.",
         addressLines: [],
         actionLabel: "View Location",
         mapUrl: "https://maps.app.goo.gl/L8XN2PPfxm4ZrQhD7?g_st=ic",
